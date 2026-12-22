@@ -41,7 +41,8 @@ footer{padding-top:20px;padding-bottom:40px;border-top:1px solid var(--line);mar
  <div class="fx"><b>Beta 是什麼？</b><br>大盤動 1%，你的股票平均動幾 %。<br>Beta ＝ 個股與大盤報酬的共變異數 ÷ 大盤報酬的變異數<br><span class="mu">Excel：=SLOPE(個股每日漲跌幅, 大盤每日漲跌幅)</span></div>
  <label for="q">輸入代號或名稱</label><input id="q" placeholder="例如 2330、0050、高股息" autocomplete="off">
  <p id="fl"><button class="btn" data-f="">全部</button><button class="btn" data-f="etf">只看 ETF</button><button class="btn" data-f="lo">低 Beta＋連 5 年配息</button><button class="btn" data-f="hi">高 Beta</button></p>
- <p class="mu" id="bn"></p><div id="bl"></div>
+ <p id="bs"><button class="btn" data-s="1">Beta 高→低</button><button class="btn" data-s="0">Beta 低→高</button></p>
+ <p class="mu" id="bn"></p><div id="bl"></div><p><button class="btn" id="bm">再看 60 檔</button></p>
  <div class="card mu"><b>怎麼看</b><br>低於 0.8：低 Beta；0.8～1.2：接近大盤；高於 1.2：高 Beta，漲得多，跌得也多。<br>R² 越接近 1，代表走勢和大盤越同步。R² 低於 0.15 代表和大盤關聯低；成交量太少或樣本不到 200 天，會標「參考性低」。<br>低 Beta 不代表不會跌；連 5 年配息只看 2022～2026 每年是否都有現金配息，不保證未來會配。</div>
 </section>
 <section id="p" hidden><h2>你的帳戶裡，有多少台積電？</h2><p class="mu">輸入持股市值。只在你的手機上計算，不會傳出去，關掉就消失。</p>
@@ -82,15 +83,15 @@ $('#b1').onclick=()=>reset();$('#b2').onclick=()=>reset('day');$('#b3').onclick=
 const M=new Map(D.beta.map(x=>[x[0],x])),HM=new Map(D.hold.map(x=>[x[0],x])),NM=new Map(D.beta.map(x=>[x[1],x[0]]));
 const lv=b=>b<.8?['低 Beta','te']:b<=1.2?['接近大盤','am']:['高 Beta','rd'];
 const poor=f=>/[VN]/.test(f),why=f=>[f.includes('V')&&'成交量少',f.includes('N')&&'樣本不足'].filter(Boolean).join('、');
-let flt='';
+let flt='',bs='',lim=60;
 function find(s){s=s.normalize('NFKC').trim().toUpperCase();return s?D.beta.filter(x=>x[0].startsWith(s)||x[1].toUpperCase().includes(s)):D.beta}
 function drawB(){let a=find($('#q').value);if(flt==='etf')a=a.filter(x=>x[2]);
  if(flt==='lo')a=a.filter(x=>!poor(x[6])&&x[3]<.8&&x[7]===5);if(flt==='hi')a=a.filter(x=>!x[6]&&x[3]>1.2);
- a=[...a];if(!flt&&!$('#q').value.trim())a=['2330','2317','2454','2412','0050','0056','00878','00919','00981A','00631L'].map(c=>M.get(c)).filter(Boolean);else if(flt==='lo'||flt==='hi')a.sort((x,y)=>x[0]<y[0]?-1:1);
- $('#bn').textContent=!flt&&!$('#q').value.trim()?`共 ${D.beta.length} 檔可查，先列常見的 10 檔`:a.length?`找到 ${a.length} 檔`+(a.length>60?'，先列前 60 檔，請再輸入代號縮小範圍':''):'找不到。可能代號有誤，或掛牌不到 60 個交易日';
- $('#bl').innerHTML=a.slice(0,60).map(x=>{const[l,c]=lv(x[3]);return`<div class="row"><div class="rh"><b>${x[0]} ${esc(x[1])}</b><span class="num ${c}" style="font-size:22px">${x[3]<0?'−':''}${Math.abs(x[3]).toFixed(2)}</span></div><span class="tag ${c}">${l}</span> <span class="mu">R² ${x[4].toFixed(2)}${x[7]!=null?`｜近 5 年有 ${x[7]} 年配現金`:''}${HM.has(x[0])?`｜台積電占 ${HM.get(x[0])[2]}%`:''}</span>${poor(x[6])?`<br><span class="mu rd">參考性低：${why(x[6])}</span>`:x[6]?`<br><span class="mu am">和大盤關聯低：漲跌多半看它自己，不能只用 Beta 推估</span>`:`<br><span class="mu">大盤跌 10%，歷史平均約 ${sg(-10*x[3],1)}%</span>`}</div>`}).join('');
- $$('#fl button').forEach(b=>b.style.borderColor=b.dataset.f===flt?'var(--am)':'')}
-$('#q').oninput=drawB;$$('#fl button').forEach(b=>b.onclick=()=>{flt=b.dataset.f;drawB()});
+ a=[...a];const dft=!flt&&!bs&&!$('#q').value.trim();if(bs)a.sort((x,y)=>poor(x[6])-poor(y[6])||(bs==='1'?y[3]-x[3]:x[3]-y[3]));else if(dft)a=['2330','2317','2454','2412','0050','0056','00878','00919','00981A','00631L'].map(c=>M.get(c)).filter(Boolean);else if(flt==='lo'||flt==='hi')a.sort((x,y)=>x[0]<y[0]?-1:1);
+ $('#bn').textContent=dft?`共 ${D.beta.length} 檔可查，先列常見的 10 檔`:a.length?`找到 ${a.length} 檔`+(a.length>lim?`，目前列出前 ${lim} 檔`:'')+(bs&&a.some(x=>poor(x[6]))?'；參考性低的排在最後':''):'找不到。可能代號有誤，或掛牌不到 60 個交易日';
+ $('#bl').innerHTML=a.slice(0,lim).map(x=>{const[l,c]=lv(x[3]);return`<div class="row"><div class="rh"><b>${x[0]} ${esc(x[1])}</b><span class="num ${c}" style="font-size:22px">${x[3]<0?'−':''}${Math.abs(x[3]).toFixed(2)}</span></div><span class="tag ${c}">${l}</span> <span class="mu">R² ${x[4].toFixed(2)}${x[7]!=null?`｜近 5 年有 ${x[7]} 年配現金`:''}${HM.has(x[0])?`｜台積電占 ${HM.get(x[0])[2]}%`:''}</span>${poor(x[6])?`<br><span class="mu rd">參考性低：${why(x[6])}</span>`:x[6]?`<br><span class="mu am">和大盤關聯低：漲跌多半看它自己，不能只用 Beta 推估</span>`:`<br><span class="mu">大盤跌 10%，歷史平均約 ${sg(-10*x[3],1)}%</span>`}</div>`}).join('');
+ $$('#fl button').forEach(b=>b.style.borderColor=b.dataset.f===flt?'var(--am)':'');$$('#bs button').forEach(b=>b.style.borderColor=b.dataset.s===bs?'var(--am)':'');$('#bm').hidden=a.length<=lim}
+$('#q').oninput=()=>{lim=60;drawB()};$$('#fl button').forEach(b=>b.onclick=()=>{flt=b.dataset.f;lim=60;drawB()});$$('#bs button').forEach(b=>b.onclick=()=>{bs=bs===b.dataset.s?'':b.dataset.s;lim=60;drawB()});$('#bm').onclick=()=>{lim+=60;drawB()};
 /* 組合 */
 function add(c='',a=''){const e=document.createElement('div');e.className='pf';e.innerHTML=`<label>代號或名稱<input class="c" autocomplete="off"></label><label>市值（元）<input class="a" inputmode="numeric"></label><button class="btn" style="margin:0;padding:0" aria-label="刪除這一檔">✕</button><div class="nm mu"></div>`;
  e.querySelector('.c').value=c;e.querySelector('.a').value=a;e.oninput=port;e.querySelector('button').onclick=()=>{e.remove();port()};$('#pl').append(e)}
