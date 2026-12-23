@@ -39,6 +39,7 @@ footer{padding-top:20px;padding-bottom:40px;border-top:1px solid var(--line);mar
 </section>
 <section id="b" hidden>
  <div class="fx"><b>Beta 是什麼？</b><br>大盤動 1%，你的股票平均動幾 %。<br>Beta ＝ 個股與大盤報酬的共變異數 ÷ 大盤報酬的變異數<br><span class="mu">Excel：=SLOPE(個股每日漲跌幅, 大盤每日漲跌幅)</span></div>
+ <div class="fx"><b>R² 是什麼？</b><br>這個 Beta 有多可信：股票的漲跌，有多少比例可以用大盤解釋。<br>範圍 0～1，越接近 1，跟大盤走得越緊。低於 0.15，本頁會標「和大盤關聯低」。<br>Beta 低、R² 也低，不代表它很穩，只是不太跟著大盤走。<br><span class="mu">Excel：=RSQ(個股每日漲跌幅, 大盤每日漲跌幅)</span></div>
  <label for="q">輸入代號或名稱</label><input id="q" placeholder="例如 2330、0050、高股息" autocomplete="off">
  <p id="fl"><button class="btn" data-f="">全部</button><button class="btn" data-f="etf">只看 ETF</button><button class="btn" data-f="lo">低 Beta＋連 5 年配息</button><button class="btn" data-f="hi">高 Beta</button><button class="btn" data-f="yl">高殖利率＋低 Beta</button></p>
  <p id="bs"><button class="btn" data-s="1">Beta 高→低</button><button class="btn" data-s="0">Beta 低→高</button><button class="btn" data-s="5">5 年殖利率 高→低</button><button class="btn" data-s="10">10 年殖利率 高→低</button></p>
