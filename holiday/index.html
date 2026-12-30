@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>連假波動試算</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101418;color:#e4e6e1;font:17px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:560px;margin:auto;padding:20px 16px 40px}h1{font-size:26px;margin:0 0 4px}p{margin:6px 0}.mu{color:#a3adad;font-size:15px}
+label{display:block;margin:14px 0 4px;font-size:15px;color:#a3adad}input,select{width:100%;font:inherit;font-size:18px;padding:10px 12px;background:#1a2026;color:#e4e6e1;border:1px solid #3a444d;border-radius:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.box{background:#1a2026;border-radius:12px;padding:16px;margin:20px 0}.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #2b343c}.row b{white-space:nowrap}
+#msg{font-size:19px;font-weight:700;margin-top:14px}.bad{color:#f07167}.ok{color:#4fd1c5}.mid{color:#f0b429}button{font:inherit;padding:8px 16px;background:none;color:#e4e6e1;border:1px solid #3a444d;border-radius:8px;margin-top:16px}
+:focus-visible{outline:2px solid #f0b429;outline-offset:2px}
+</style></head><body><main>
+<h1>連假波動試算</h1><p class="mu">如果開市第一天的振幅放大，你的帳戶還有多少空間？數字都可以自己改。</p>
+<label for="s">商品</label><select id="s"></select>
+<div class="two"><div><label for="n">口數</label><input id="n" type="number" inputmode="numeric" min="1" step="1"></div><div><label for="e">帳戶權益數（<span id="c1"></span>）</label><input id="e" type="number" inputmode="decimal" min="0"></div>
+<div><label for="p">目前點數</label><input id="p" type="number" inputmode="decimal" min="0"></div><div><label for="r">平常一天振幅（%）</label><input id="r" type="number" inputmode="decimal" min="0" step="0.01"></div>
+<div><label for="k">放大倍數</label><input id="k" type="number" inputmode="decimal" min="0" step="0.01"></div><div><label for="m">每口維持保證金</label><input id="m" type="number" inputmode="decimal" min="0"></div></div>
+<button id="z" type="button">還原預設</button>
+<div class="box" aria-live="polite"><div class="row"><span>平常一天的振幅</span><b id="o1"></b></div><div class="row"><span>放大後的振幅</span><b id="o2"></b></div><div class="row"><span>整個振幅都對你不利</span><b id="o3"></b></div><div class="row"><span>離維持保證金還有</span><b id="o4"></b></div><div id="msg"></div></div>
+<p class="mu"><b>怎麼算</b><br>放大後的振幅＝點數 × 平常振幅 × 放大倍數<br>不利金額＝振幅點數 × 每點價值 × 口數<br>剩餘空間＝權益數 – 維持保證金 × 口數</p>
+<p class="mu">振幅是當天最高到最低的距離，不等於一定會賠這麼多；跳空或極端行情也可能超過試算。帳戶只有這一個商品時才適用。</p>
+<p class="mu">預設值：平常振幅為 2026/12/22 之前 20 個交易日平均；放大倍數為歷年元旦後第一個交易日的中位數（台指期 1.25、小那斯達克 1.44）。台指期點數與保證金為 2026/12/29，小那斯達克點數為 2026/12/29、保證金為 2026/12/30 查詢，會變動，請以最新公告為準。</p>
+<p class="mu">資料來源：臺灣期貨交易所、Yahoo Finance、期貨商公布之保證金。歷史統計不代表未來，本頁為教學試算，不構成投資建議。期貨交易具有風險，請自行評估。</p>
+</main><script>
+const T=(n,v,i,m)=>({n,v,i,m,p:39079,r:3.09,k:1.25,c:'元'}),U=(n,v,i,m)=>({n,v,i,m,p:28020.75,r:3.03,k:1.44,c:'美元'});
+const P=[T('微型台指',10,35050,26900),U('微型那斯達克 MNQ',2,4798,4361),T('小型台指',50,175250,134500),T('大台指',200,701000,538000),U('小那斯達克 NQ',20,47975,43613)];
+const $=i=>document.getElementById(i),f=x=>Math.round(x).toLocaleString('en-US');P.forEach((x,i)=>$('s').add(new Option(x.n,i)));
+function reset(){const x=P[$('s').value];$('n').value=1;$('e').value=x.i;for(const a of'prkm')$(a).value=x[a];$('c1').textContent=x.c;calc()}
+function calc(){const x=P[$('s').value],g=i=>$(i).value===''?NaN:+$(i).value,[n,e,p,r,k,m]=['n','e','p','r','k','m'].map(g),M=$('msg');
+if([n,e,p,r,k,m].some(v=>!isFinite(v)||v<0)||n<1||n%1){['o1','o2','o3','o4'].forEach(i=>$(i).textContent='–');M.className='mid';M.textContent='請把每一格都填成正確的數字，口數要是整數。';return}
+const a=Math.round(p*r/100),b=Math.round(a*k),l=b*x.v*n,s=e-m*n;$('o1').textContent=f(a)+' 點';$('o2').textContent=f(b)+' 點';$('o3').textContent=f(l)+' '+x.c;$('o4').textContent=(s<0?'已低於 ':'')+f(Math.abs(s))+' '+x.c;
+if(s<0){M.className='bad';M.textContent='權益數已經低於維持保證金。'}else if(l>s){M.className='bad';M.textContent='空間不夠：試算後會低於維持保證金，差 '+f(l-s)+' '+x.c+'。'}else{M.className='ok';M.textContent='這個試算下，還高於維持保證金 '+f(s-l)+' '+x.c+'。'}}
+$('s').onchange=$('z').onclick=reset;document.querySelectorAll('input').forEach(i=>i.oninput=calc);reset();
+</script></body></html>
